@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Walkie-talkie</title>
+<style>
+:root{--bg:#f2b705;--body:#1f2421;--lcd:#b9d3a8;--ink:#14180f;--tx:#e4572e}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);display:grid;place-items:center;font-family:system-ui,sans-serif;padding:16px}
+main{width:min(340px,100%);background:var(--body);border-radius:36px 36px 56px 56px;padding:24px;color:#fff;text-align:center}
+#lcd{background:var(--lcd);color:var(--ink);border-radius:10px;padding:14px;font-weight:700}
+#count{font-weight:400;font-size:14px}
+#ptt{width:220px;height:220px;max-width:100%;border-radius:50%;border:12px solid #444b46;background:#59615b;color:#fff;font-size:24px;font-weight:700;margin:28px 0;touch-action:none;cursor:pointer}
+#ptt.on{background:var(--tx);transform:scale(.96)}
+#ptt:focus-visible,.small:focus-visible{outline:4px solid #fff}
+.small{width:100%;padding:12px;border:0;border-radius:10px;font-size:16px;cursor:pointer}
+body{background:radial-gradient(circle at 50% 0,#ffd23f,#d99a00)}
+main{width:min(360px,100%);border:2px solid #49514c;box-shadow:inset 0 2px 0 #59615b,0 20px 40px #0006;background:linear-gradient(160deg,#2c332f,#171b19)}
+.grille{height:26px;margin:0 60px 14px;background:repeating-linear-gradient(#0009 0 4px,transparent 4px 9px)}
+#lcd{box-shadow:inset 0 3px 8px #0006}
+.panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;align-items:center}
+svg{width:100%;max-width:140px}
+#time{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.panel button{padding:9px 12px;border:0;border-radius:8px;cursor:pointer}
+#ptt{width:180px;height:180px;margin:6px 0 16px;box-shadow:0 8px 0 #0008}
+#ptt.on{box-shadow:0 0 30px var(--tx)}
+label{display:block;text-align:left;font-size:14px;margin-bottom:14px}
+input[type=range]{width:100%;accent-color:#f2b705;height:32px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.roles button{padding:12px;border:2px solid #59615b;border-radius:10px;background:none;color:#fff;font-size:16px;cursor:pointer}
+.roles button[aria-pressed=true]{background:#f2b705;border-color:#f2b705;color:#14180f;font-weight:700}
+.roles button:disabled{opacity:.4}
+#note{font-size:14px;min-height:20px;margin:8px 0 0}
+#hunt{width:100%;padding:18px;margin-bottom:16px;border:0;border-radius:14px;background:#2f6f8f;color:#fff;font-size:18px;font-weight:700;touch-action:none;cursor:pointer}
+#hunt.on{background:#4fc3f7;color:#000}
+#hunt[hidden]{display:none}
+#dist{background:#0f1211;border:2px solid #ff3b30;border-radius:12px;padding:10px;margin-bottom:14px;font-size:28px;font-weight:700}
+#dist small{display:block;font-size:13px;font-weight:400}
+#dist[hidden]{display:none}
+#top,#banner{border-radius:10px;padding:8px;margin-bottom:10px;font-weight:700;background:#0f1211}
+#banner.alert{background:#ff3b30;font-size:22px}
+#time{font-size:44px}
+#name{width:100%;padding:10px;border-radius:8px;border:0;margin-top:10px;font-size:16px;-webkit-user-select:text;user-select:text}
+.act{width:100%;padding:14px;margin-bottom:12px;border:0;border-radius:12px;background:#ff3b30;color:#fff;font-size:18px;font-weight:700}
+.act:disabled,.panel button:disabled{opacity:.4}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="grille"></div>
+  <div id="top">Waiting for Game Master</div>
+  <div id="banner" aria-live="assertive" hidden></div>
+  <div id="lcd" aria-live="polite"><div id="status">Tap the button to join</div><div id="count">Turn your phone volume up</div></div>
+  <input id="name" maxlength="16" placeholder="Your name">
+  <div class="roles"><button id="hunter" aria-pressed="true">Hunter</button><button id="target" aria-pressed="false">Target</button></div>
+  <p id="note" aria-live="polite">Choose your role</p>
+  <div id="dist" hidden></div>
+  <button id="spot" class="act" hidden>Target spotted</button>
+  <button id="tag" class="act" hidden>Confirm tag</button>
+  <div class="panel">
+    <div><svg viewBox="-60 -60 120 120" role="img" aria-label="Compass">
+      <circle r="52" fill="#0f1211" stroke="#f2b705" stroke-width="3"/>
+      <g id="dial" fill="#fff" font-size="12" text-anchor="middle">
+        <text y="-34" fill="#ff6b45">N</text><text x="39" y="4">E</text><text y="43">S</text><text x="-39" y="4">W</text><g id="dots"></g>
+      </g>
+      <path d="M0-58L6-44H-6Z" fill="#fff"/><text id="deg" y="4" fill="#b9d3a8" font-size="13" text-anchor="middle">--</text>
+    </svg><small id="cmsg">Tap compass to enable</small></div>
+    <div><small id="label">MAIN GAME</small><div id="time">10:00</div><button id="go" hidden>Start</button> <button id="reset" hidden>Reset</button></div>
+  </div>
+  <button id="ptt">Join</button>
+  <button id="hunt" hidden>Hold to talk to hunters only</button>
+  <label>Volume <span id="vl">300%</span><input id="vol" type="range" min="0" max="500" value="300"></label>
+  <button class="small" id="share">Copy invite link</button>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let room=location.hash.slice(1),created=false;
+if(!/^[a-f0-9]{32}$/.test(room)){
+  room=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  history.replaceState(null,'','#'+room);created=true;
+}
+const LOBBY='wt-'+room,GMID=LOBBY+'-gm';
+const load=k=>{try{return JSON.parse(localStorage.getItem(k+room))}catch(e){return null}};
+const store=(k,v)=>{try{localStorage.setItem(k+room,JSON.stringify(v))}catch(e){}};
+if(created)store('gm',true);
+const isGM=!!load('gm');
+let role="hunter",since=0,heading=null,sent=0,level,ctx,out,mic,me,lobby,lobbyLink,talking=false,live=false,joined=false;
+const peers=new Map();
+
+function tone(f,start,len,vol=.5,type='square'){
+  const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+start;
+  o.type=type;o.frequency.value=f;g.gain.value=vol;
+  o.connect(g).connect(out);o.start(t);o.stop(t+len);
+}
+function noise(start,len){
+  const b=ctx.createBuffer(1,ctx.sampleRate*len,ctx.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.35;
+  const s=ctx.createBufferSource(),f=ctx.createBiquadFilter();
+  s.buffer=b;f.type='bandpass';f.frequency.value=1800;
+  s.connect(f).connect(out);s.start(ctx.currentTime+start);
+}
+const startSound=()=>{noise(0,.12);tone(1800,.1,.05);tone(1800,.18,.05);tone(1800,.26,.09)};
+const endSound=()=>{tone(1200,0,.08);noise(.08,.18)};
+
+function show(){
+  const talker=[...peers.values()].find(p=>p.talking);
+  $('status').textContent=talking?'You are talking':talker?(talker.role==='target'?'Target is talking':talker.talking==='hunters'?'Hunters only: a hunter is talking':'A hunter is talking'):'Ready';
+  const n=[...peers.values()].filter(p=>p.data.open).length;
+  $('count').textContent=n?n+' other'+(n>1?'s':'')+' connected':'Waiting for others';
+}
+
+function play(p,stream){
+  const a=new Audio();a.srcObject=stream;a.muted=true;a.play().catch(()=>{});
+  const gain=ctx.createGain();gain.gain.value=1;
+  ctx.createMediaStreamSource(stream).connect(gain).connect(out);
+  p.audio=a;
+}
+function myMic(p){
+  p.mic=mic.clone();p.mic.getTracks().forEach(t=>t.enabled=false);return p.mic;
+}
+const allowed=p=>talking==='all'||(talking==='hunters'&&p.role==='hunter')?talking:false;
+function apply(){
+  peers.forEach(p=>{
+    const on=allowed(p);
+    if(p.mic)p.mic.getTracks().forEach(t=>t.enabled=!!on&&live);
+    if(p.data.open)p.data.send({talk:on});
+  });
+}
+function wire(data){
+  const id=data.peer;
+  const p=peers.get(id)||{};
+  if(p.data&&p.data!==data&&p.data.close){p.data.close();delete p.audio}p.data=data;peers.set(id,p);
+  data.on('open',()=>{data.send({talk:allowed(p)});if(isGM)data.send({game:S});data.send({role,since,name:myName()});if(heading!==null)data.send({head:heading});show()});
+  data.on('data',m=>{
+    if('role' in m){
+      p.role=m.role;p.name=String(m.name||'').slice(0,16);p.since=m.since;if(m.role!=='target')delete p.pos;
+      if(role==='target'&&m.role==='target'&&(m.since<since||(m.since===since&&data.peer<me.id))){
+        setRole('hunter');$('note').textContent='Someone is already the target. You are a hunter.';
+      }
+      drawRoles();drawDots();show();if(talking)apply();sendPos();showDist();return;
+    }
+    if('game' in m){if(data.peer===GMID&&!isGM){S=m.game;got=Date.now();render()}return}
+    if('act' in m){if(isGM&&m.act==='spot')spot(p.role,p.name);return}
+    if('pos' in m){p.pos=m.pos;p.seen=Date.now();showDist();return}
+    if('head' in m){p.head=m.head;drawDots();return}
+    const on=m.talk;
+    if(p.talking===on)return;
+    if(on)startSound();else if(p.talking)endSound();
+    p.talking=on;show();
+  });
+  data.on('close',()=>{if(p.data!==data)return;p.call&&p.call.close();p.mic&&p.mic.getTracks().forEach(t=>t.stop());peers.delete(id);drawRoles();drawDots();show()});
+  return p;
+}
+function connect(id){
+  if(id===me.id||peers.has(id))return;
+  const p=wire(me.connect(id,{reliable:true}));
+  p.call=me.call(id,myMic(p));
+  p.call.on('stream',s=>{if(!p.audio)play(p,s)});
+}
+
+function findLobby(){
+  if(me.destroyed)return;
+  lobbyLink=me.connect(LOBBY,{label:'lobby'});
+  lobbyLink.on('data',ids=>ids.forEach(connect));
+  lobbyLink.on('close',retry);
+}
+let retrying;
+function retry(){
+  clearTimeout(retrying);
+  retrying=setTimeout(findLobby,500+Math.random()*1500);
+}
+function hostLobby(){
+  if(lobby&&!lobby.destroyed)return;
+  const members=new Set();
+  lobby=new Peer(LOBBY);
+  lobby.on('open',retry);
+  lobby.on('connection',c=>{
+    c.on('open',()=>{c.send([...members]);members.add(c.peer)});
+    c.on('close',()=>members.delete(c.peer));
+  });
+  lobby.on('error',()=>{lobby.destroy();retry()});
+}
+
+async function join(){
+  if(joined)return;joined=true;
+  startCompass();
+  startLocation();
+  $('status').textContent='Connecting';
+  try{
+    ctx=new AudioContext();ctx.resume();
+    out=ctx.createGain();out.gain.value=$('vol').value/100;
+    const comp=ctx.createDynamicsCompressor();out.connect(comp).connect(ctx.destination);
+    mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    mic.getTracks().forEach(t=>t.enabled=false);
+  }catch(e){joined=false;$('status').textContent='Allow the microphone, then tap Join';return}
+  makePeer();
+}
+function makePeer(){
+  me=new Peer(isGM?GMID:undefined);
+  me.on('open',()=>{$('ptt').textContent='Talk to all';$('hunt').hidden=role!=='hunter';show();drawRoles();render();findLobby();if(isGM&&navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})});
+  me.on('connection',c=>{if(c.label!=='lobby')wire(c)});
+  me.on('call',call=>{
+    const p=peers.get(call.peer)||{data:{open:false,send(){}}};peers.set(call.peer,p);
+    if(p.mic)p.mic.getTracks().forEach(t=>t.stop());delete p.audio;p.call=call;call.answer(myMic(p));
+    call.on('stream',s=>{if(!p.audio)play(p,s)});
+  });
+  me.on('error',e=>{
+    if(e.type==='unavailable-id'){me.destroy();setTimeout(makePeer,3000);return}
+    if(e.type==='peer-unavailable'){if(e.message.includes(LOBBY))hostLobby()}
+    else $('status').textContent='Connection problem. Reload the page';
+  });
+  me.on('disconnected',()=>me.reconnect());
+}
+
+function talk(mode){
+  if(!me||!me.open||talking===mode||(mode&&talking))return;
+  if(mode==='hunters'&&role!=='hunter')return;
+  talking=mode;live=false;
+  ctx.resume();
+  $('ptt').classList.toggle('on',mode==='all');
+  $('hunt').classList.toggle('on',mode==='hunters');
+  if(mode){startSound();setTimeout(()=>{if(talking===mode){live=true;apply()}},380)}
+  else endSound();
+  apply();show();
+}
+function send(m){peers.forEach(p=>p.data.open&&p.data.send(m))}
+function drawDots(){
+  $('dots').innerHTML=[...peers.values()].filter(p=>Number.isFinite(p.head)).map(p=>`<circle cy="-48" r="${p.role==='target'?6:4}" fill="${p.role==='target'?'#ff3b30':'#4fc3f7'}" transform="rotate(${Number(p.head)})"/>`).join('');
+}
+let sensor=false,listening=false;
+function setHeading(h,from){
+  heading=Math.round(h+360)%360;
+  $('dial').setAttribute('transform',`rotate(${-heading})`);
+  $('deg').textContent=heading+'°';$('cmsg').textContent=from;
+  if(Date.now()-sent>300){sent=Date.now();send({head:heading})}
+}
+function onTurn(e){
+  let h=e.webkitCompassHeading;
+  if(typeof h!=='number'){if(!e.absolute||e.alpha===null)return;h=360-e.alpha}
+  sensor=true;
+  setHeading(h+((screen.orientation&&screen.orientation.angle)||0),'Compass on');
+}
+async function startCompass(){
+  const D=window.DeviceOrientationEvent;
+  if(!D){$('cmsg').textContent='No compass here';return}
+  try{
+    if(D.requestPermission&&await D.requestPermission()!=='granted'){$('cmsg').textContent='Motion access denied';return}
+  }catch(e){$('cmsg').textContent='Tap compass to enable';return}
+  if(!listening){
+    listening=true;
+    addEventListener('deviceorientationabsolute',onTurn);addEventListener('deviceorientation',onTurn);
+  }
+  setTimeout(()=>{if(!sensor)$('cmsg').textContent='No sensor data. Walk to get heading'},3000);
+}
+document.querySelector('svg').addEventListener('click',startCompass);
+
+function drawRoles(){
+  const taken=[...peers.values()].some(p=>p.role==='target');
+  $('target').disabled=taken&&role!=='target';
+  $('hunter').disabled=role==='target'&&(S.phase==='pre'||S.phase==='live');
+  $('hunter').setAttribute('aria-pressed',role==='hunter');
+  $('target').setAttribute('aria-pressed',role==='target');
+}
+let myPos=null,locError='';
+// only the target's position is sent, and only to hunters
+function sendPos(){
+  if(role!=='target'||!myPos)return;
+  peers.forEach(p=>p.role==='hunter'&&p.data.open&&p.data.send({pos:myPos}));
+}
+function startLocation(){
+  if(!navigator.geolocation){locError='Location is not supported';return}
+  navigator.geolocation.watchPosition(
+    g=>{const c=g.coords;myPos={lat:c.latitude,lon:c.longitude,acc:c.accuracy,at:Date.now()};locError='';if(!sensor&&Number.isFinite(c.heading))setHeading(c.heading,'From your movement');sendPos();showDist()},
+    e=>{locError=e.code===1?'Allow location access, then reload':'Looking for your location';if(e.code===1)myPos=null;showDist()},
+    {enableHighAccuracy:true,maximumAge:2000});
+}
+function showDist(){
+  const el=$('dist');
+  el.hidden=!(me&&me.open&&role==='hunter');
+  if(el.hidden)return;
+  const t=[...peers.values()].find(p=>p.role==='target');
+  const say=(big,small='')=>{el.innerHTML=big+'<small>'+small+'</small>'};
+  if(!t)return say('No target yet');
+  if(!myPos)return say('No distance',locError||'Looking for your location');
+  if(!t.pos)return say('No distance','Waiting for the target’s location');
+  const k=Math.PI/180,a=myPos.lat*k,b=t.pos.lat*k,d=(t.pos.lon-myPos.lon)*k;
+  const m=12742000*Math.asin(Math.sqrt(Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin(d/2)**2));
+  const deg=(Math.atan2(Math.sin(d)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(d))/k+360)%360;
+  const dir=['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(deg/45)%8];
+  say((m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km')+' '+dir,
+    'Target, give or take '+Math.round(myPos.acc+t.pos.acc)+' m, updated '+Math.round((Date.now()-t.seen)/1000)+' s ago');
+}
+setInterval(()=>{sendPos();showDist()},2000);
+
+function setRole(x){
+  if(role==='target'&&x==='hunter'&&(S.phase==='pre'||S.phase==='live'))return;
+  role=x;since=Date.now();
+  $('note').textContent=x==='target'?'You are the target. Hunters get your live location.':'You are a hunter';
+  send({role,since,name:myName()});store('me',{role,since,name:myName()});drawRoles();showDist();
+  if(x==='target'&&talking==='hunters')talk(false);
+  $('hunt').hidden=!(me&&me.open&&x==='hunter');
+}
+$('hunter').onclick=()=>setRole('hunter');
+$('target').onclick=()=>setRole('target');
+
+// Game Master's phone is the single source of truth
+const fresh=()=>({phase:'lobby',paused:false,t:180000,freeze:0,cool:0,by:'',note:''});
+function step(S,dt){
+  if(S.paused||(S.phase!=='pre'&&S.phase!=='live'))return S;
+  if(S.phase==='pre'){
+    S.t-=dt;if(S.t>0)return S;
+    dt=-S.t;S.phase='live';S.t=600000;
+  }
+  S.t-=dt;
+  if(S.freeze>0){S.freeze-=dt;if(S.freeze<=0){S.cool=Math.max(0,180000+S.freeze);S.freeze=0;S.note='TARGET RELEASED'}}
+  else if(S.cool>0){S.cool=Math.max(0,S.cool-dt);if(!S.cool)S.note=''}
+  if(S.t<=0){S.phase='over';S.t=S.freeze=S.cool=0;S.note='TARGET SURVIVED'}
+  return S;
+}
+const saved=isGM&&load('game');
+let S=saved?saved.S:fresh(),last=saved?saved.at:Date.now(),got=0,pushed=0;
+function myName(){return $('name').value.trim()||(isGM?'Game Master':'Player')}
+function advance(){const n=Date.now();step(S,n-last);last=n}
+function push(){pushed=Date.now();store('game',{S,at:last});send({game:S});render()}
+function spot(who,name){
+  advance();
+  if(who!=='hunter'||S.phase!=='live'||S.paused||S.freeze||S.cool)return;
+  S.freeze=60000;S.by=name||'Hunter';S.note='';push();
+}
+function gm(change){if(!isGM||!me||!me.open)return;advance();change();push()}
+$('go').onclick=()=>gm(()=>{
+  if(S.phase==='lobby')S.phase='pre';else if(S.phase!=='over')S.paused=!S.paused;
+});
+$('reset').onclick=()=>{if(confirm('Reset the whole game?'))gm(()=>S=fresh())};
+$('tag').onclick=()=>{if(confirm('Confirm the target was tagged?'))gm(()=>{
+  if(S.phase==='live'&&S.freeze){S.phase='over';S.freeze=S.cool=0;S.note='HUNTERS WIN'}
+})};
+$('spot').onclick=()=>{
+  if(isGM)return spot(role,myName());
+  const g=peers.get(GMID);if(g&&g.data.open)g.data.send({act:'spot'});
+};
+const clock=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+function render(){
+  const on=!!(me&&me.open),lost=!isGM&&(!got||Date.now()-got>4000);
+  const age=isGM||S.paused||lost?0:Date.now()-got,left=v=>Math.max(0,v-age);
+  const pre=S.phase==='lobby'||S.phase==='pre';
+  $('top').textContent=lost?'Waiting for Game Master':(S.paused?'PAUSED. ':'')+(pre?'TARGET DEPLOYMENT '+clock(left(S.t)):S.phase==='live'?'GAME LIVE':'GAME OVER');
+  $('time').textContent=clock(pre?600000:left(S.t));
+  let text='',alert=false;
+  if(S.phase==='over')text=S.note;
+  else if(S.freeze){alert=true;text='TARGET SPOTTED, FREEZE '+clock(left(S.freeze))+' (by '+S.by+')'+(role==='target'?'. Stay completely still!':'')}
+  else if(S.cool)text=(S.note||'SPOTTING COOLDOWN')+'. Cooldown '+clock(left(S.cool));
+  else if(S.phase==='pre')text=role==='hunter'?'Hunters: stay in the starting area':'Deploy now';
+  $('banner').textContent=text;$('banner').hidden=!text;$('banner').classList.toggle('alert',alert);
+  $('go').hidden=$('reset').hidden=!(isGM&&on);
+  $('go').textContent=S.phase==='lobby'?'Start':S.paused?'Resume':'Pause';
+  $('go').disabled=S.phase==='over';
+  $('spot').hidden=!(on&&role==='hunter'&&S.phase==='live');
+  $('spot').disabled=lost||S.paused||!!(S.freeze||S.cool);
+  $('tag').hidden=!(on&&isGM&&S.phase==='live'&&S.freeze);
+  $('name').disabled=on;
+}
+setInterval(()=>{
+  if(isGM&&me&&me.open){const before=S.phase+!!S.freeze+!!S.cool;advance();if(before!==S.phase+!!S.freeze+!!S.cool||Date.now()-pushed>1000)push()}
+  render();drawRoles();
+},250);
+const mine=load('me');
+if(mine){role=mine.role;since=mine.since;$('name').value=mine.name}
+drawRoles();
+addEventListener('pagehide',()=>{me&&me.destroy();lobby&&lobby.destroy()});
+
+const b=$('ptt');
+function hold(el,mode){
+  el.addEventListener('pointerdown',e=>{if(!joined)return;el.setPointerCapture(e.pointerId);talk(mode)});
+  ['pointerup','pointercancel','lostpointercapture','keyup'].forEach(n=>el.addEventListener(n,()=>{if(talking===mode)talk(false)}));
+  el.addEventListener('keydown',e=>{if(joined&&(e.key===' '||e.key==='Enter')){e.preventDefault();talk(mode)}});
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+hold(b,'all');hold($('hunt'),'hunters');
+b.addEventListener('click',()=>{if(!joined)join()});
+addEventListener('blur',()=>talk(false));
+addEventListener('hashchange',()=>location.reload());
+$('share').onclick=async()=>{
+  try{await navigator.clipboard.writeText(location.href);$('share').textContent='Link copied'}
+  catch(e){prompt('Copy this link',location.href)}
+};
+</script>
+</body>
+</html>
